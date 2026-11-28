@@ -699,8 +699,12 @@
 
   // Surprise-me filters. Dinner by default, since that's the nightly question.
   const sp = { meal: 'Dinner', cuisine: null, kid: false, quick: false, pick: null };
+  // Only real meals belong in Surprise me: no snacks, appetizers, sides, sauces, desserts or drinks.
+  const SURPRISE_MEALS = ['breakfast', 'brunch', 'lunch', 'dinner', 'soup', 'salad', 'main', 'main dish', 'entree', 'entrée'];
+  const isMealType = (m) => SURPRISE_MEALS.includes(norm(m));
+  const mealRecipes = () => visible().filter((r) => mealsOf(r).some(isMealType));
   function surprisePool() {
-    return visible().filter((r) => (!sp.meal || mealsOf(r).includes(sp.meal)) && (!sp.cuisine || r.cuisine === sp.cuisine)
+    return mealRecipes().filter((r) => (!sp.meal || mealsOf(r).includes(sp.meal)) && (!sp.cuisine || r.cuisine === sp.cuisine)
       && (!sp.kid || (r.occasion || []).includes('Kid Can Make')) && (!sp.quick || isQuick(r)));
   }
   function randomFrom(pool, avoid = []) {
@@ -868,8 +872,9 @@
 
   // ---------- Surprise me panel ----------
   function surprisePanel(big) {
-    const all = visible();
-    const meals = [...new Set(all.flatMap(mealsOf))].sort();
+    const all = mealRecipes();
+    const order = (m) => SURPRISE_MEALS.indexOf(norm(m));
+    const meals = [...new Set(all.flatMap(mealsOf).filter(isMealType))].sort((a, b) => order(a) - order(b));
     const cuisines = [...new Set(all.map((r) => r.cuisine).filter(Boolean))].sort();
     if (sp.pick && !surprisePool().some((r) => r.slug === sp.pick)) sp.pick = null;
     if (!sp.pick) shuffleSurprise();
